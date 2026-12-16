@@ -35,16 +35,13 @@ public class TagCollection implements Serializable {
 	 */
 	public static void addTag(Tag newTag) {
 		// check if already having the same tag
-		boolean start = false;
 		for (Tag tag : currentlyExistingTags) {
 			if (tag.getContent().equals(newTag.getContent())) {
-				start = true;
+				return;
 			}
 		}
 		// if not in collection, create new tag and add to tagsForUser
-		if (!start) {
-			currentlyExistingTags.add(newTag);
-		}
+		currentlyExistingTags.add(newTag);
 	}
 
 	/**
