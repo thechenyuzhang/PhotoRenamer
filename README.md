@@ -1,36 +1,28 @@
-# Photo Renamer · Tagging photos in Java Swing
+# Photo Renamer · Can a tag change be undone?
 
-Chenyu Zhang and Xing Hu built this alpha project for University of Toronto CSC207 in fall 2016. Tags become part of photo filenames, so the interface also exposes earlier names.
+Xing Hu and I built this Java Swing alpha for the University of Toronto's CSC207 Software Design course in fall 2016. Storing tags directly in filenames makes them visible in any file browser. It also means that editing a label changes a real path on disk.
 
-## A small photo collection
+## Follow a rename backward
 
-Imagine a folder of winter travel photos with camera-generated names. Putting tags in the filenames makes them visible in a normal file browser, even outside this app. It also changes the paths that other programs may have saved. The old-name view matters because a label change affects the file itself.
+Suppose a photo starts as `lake.jpg`. After adding `trip` and `winter`, a user wants to restore the original name.
 
-| Step | What to inspect |
+| Layer | What happens when the user selects **Change Back**? |
 |---|---|
-| Select a copy of a photo | Record its starting filename |
-| Add `trip` twice | Check that the collection contains one `@trip` entry |
-| Add `winter` | Confirm the two distinct tags |
-| Inspect the old-name action | Compare the displayed history with the starting name |
+| [Swing listener](GUI/OldNameButtonListener.java#L47-L84) | Reads a selection from the image's name history and calls `goBackToName`. |
+| [Image model](Backend/Image.java#L195-L248) | Constructs a path, attempts a filesystem rename and rebuilds tags on success. |
+| [Image manager](Backend/ImageManager.java) | Tracks image objects separately from the folder listing that Swing refreshes. |
 
-The automated check covers the tag collection. The actual rename and history walkthrough is a separate manual exercise.
+The model removes the existing manager entry before the rename succeeds and constructs paths using a Windows separator. If the old name is already occupied, history alone cannot guarantee recovery. I would check for a conflict before changing either the file or the manager.
 
-## Implementation
+[TagCheck.java](TagCheck.java) checks the tag rules in memory. The GUI entry compiled and the check passed. Adding `trip` twice and `winter` once produced two entries with `@trip` first. No personal photos were renamed.
 
-Start with [the Swing entry](photo_renamer/PhotoRenamer.java), follow [the file manager](Backend/ImageManager.java) and inspect [the tag collection](Backend/TagCollection.java). The [old-name action](GUI/OldNameButtonListener.java) handles name history.
-
-Use a JDK and run the check below. To inspect the app, run `java -cp out photo_renamer.PhotoRenamer` on copies of images in a temporary directory. The application can rename files on disk.
-
-## Local check
+<details>
+<summary>Compile with a JDK and test the tag collection</summary>
 
 ```sh
 mkdir -p out && javac -encoding UTF-8 -d out photo_renamer/PhotoRenamer.java TagCheck.java && java -cp out TagCheck
 ```
 
-## Verification and limits
+The check exercises [TagCollection](Backend/TagCollection.java). To explore the interface, open [the Swing entry point](photo_renamer/PhotoRenamer.java) or run `java -cp out photo_renamer.PhotoRenamer`. Work only with disposable copies in an isolated folder, including the working directory. The manual rename and recovery cases remain unverified.
 
-The GUI entry point compiled. The independent tag check confirmed that repeating “trip” and adding “winter” creates two entries, with the expected @ prefix. No personal photos were renamed.
-
-## What would make renaming safer?
-
-Two photos might be assigned the same destination name, or another application might move the file during editing. A useful follow-up is to attempt both cases in a disposable folder and verify that the original files remain recoverable. A name history alone cannot guarantee recovery after a filesystem error.
+</details>
